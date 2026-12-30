@@ -1,16 +1,27 @@
-# DiskMap
+# DiskCity for DiskMap
 
-**See what occupies your disk, without deleting a byte.**
+Explore a folder as a 3D city. Each district represents a folder. Taller buildings represent larger files, and striped towers combine entries where detail is limited. Switch to **Treemap** to compare exact area proportions.
 
-DiskMap turns a directory into a portable, interactive space report. A dependency-free Rust scanner reads file metadata and builds a responsive, offline HTML dashboard with a treemap, largest entries, and drill-down navigation. No background agent or telemetry.
+![DiskCity showing a synthetic folder with 177 files](docs/diskcity.png)
 
-![DiskMap with a synthetic sample library](docs/preview.png)
+## Try it locally
 
-The screenshot uses generated test files, not personal disk contents. The compact monochrome design includes a looping GitHub identity watermark, rendered with CSS instead of a heavy video or GIF. Reduced-motion mode disables the animation.
+With Node.js 24+ installed, run `node tests/city-demo.cjs DiskCity.html` in the project root and open the resulting file. This creates a standalone example with synthetic names and sizes. It refuses to overwrite an existing file.
 
-## Start
+Use **Open folder** in a supporting browser to explore up to 100,000 files in the current tab. The picker reads names, relative paths and sizes locally. The report makes no network requests and never writes to the selected folder. Reloading restores the embedded example or original scan. Browsers can omit empty directories, hidden files or inaccessible items. For larger folders or a saved scan, use the Rust scanner below.
 
-- Download or build `diskmap.exe`. Double-click it and enter a folder path, or drag a folder onto the executable.
+- Drag to rotate and tilt. Shift-drag to pan. Scroll or pinch to zoom. Double-click a tower to fly closer.
+- Click a tower to see its size and location. **Open containing folder** takes you to the corresponding folder inside the report.
+- Click a district label or a row to enter a folder. Navigate back with **Up**, the breadcrumbs or **Root**.
+- Use the camera controls to zoom, fit the scene or toggle continuous rotation. With the canvas focused, use the arrow keys, +, −, Home and Escape.
+- The city shows at most 480 towers. Heights scale with the square root of logical bytes relative to the tallest tower in this view. Parcels are sized for readability. Zero-byte entries are available in the breakdown.
+- Search filters the current folder's rows and dims unrelated districts. If the browser lacks the required canvas features, the original treemap opens automatically.
+
+DiskMap retains its dependency-free Rust scanner, local HTML output, command-line options and executable name. Rebuild to use DiskCity in new reports. The screenshot above uses synthetic data only.
+
+## Start the Rust scanner
+
+- Build `diskmap.exe` from this branch. Double-click it and enter a folder path, or drag a folder onto the executable.
 - From the command line:
 
 ```powershell

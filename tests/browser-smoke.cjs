@@ -52,7 +52,10 @@ async function main() {
     await waitFor(()=>evaluate("document.querySelector('#files')?.textContent === '13'"));
     assert.equal(await evaluate("document.querySelector('#rootPath').textContent"),'Sample library');
     assert.equal(await evaluate("document.querySelector('#total').textContent"),'29.5 MiB');
+    assert.ok(await evaluate("!document.querySelector('#cityView').hidden && document.querySelector('#cityInfo').textContent.includes('12 towers')"));
+    await evaluate("document.querySelector('#mode2').click()");
     assert.ok(await evaluate("document.querySelectorAll('#stage .tile').length>=3"));
+    await evaluate("document.querySelector('#mode3').click()");
     await evaluate("document.querySelector('#list .row').click()");
     assert.equal(await evaluate("document.querySelector('#currentName').textContent"),'Games');
     await evaluate("(()=>{const i=document.querySelector('#filter');i.value='texture';i.dispatchEvent(new Event('input',{bubbles:true}));})()");

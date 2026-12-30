@@ -45,3 +45,47 @@ for(let sample=0;sample<60;sample++){
 assert.equal(ctx.treemap([{bytes:0}],750,500).length,0);
 assert.equal(ctx.treemap([{bytes:100}],0,500).length,0);
 console.log("PASS ("+assertions+" assertions): exact embedding marker, offline/safe DOM, root metrics, treemap, directory drill-down, zero-byte selection, case-insensitive search, root navigation, sort, grouped selection, 60 geometry datasets, zero/empty viewport.");
+
+// Exercise the 3D geometry independently from the 2D fallback tested above.
+ctx.performance={now:()=>1};
+const city=ctx.cityLayout(data.root);
+assert.equal(city.towers.length,3,"skip zero bytes");
+assert.equal(city.towers[0].path[0].name,"Games");
+assert.equal(city.towers[0].node.name,"game.bin");
+assert.equal(ctx.cityLayout({children:[]}).tree,null);
+assert(ctx.contains([[0,0],[6,0],[6,6],[0,6]],3,3));
+assert(!ctx.contains([[0,0],[6,0],[6,6],[0,6]],9,9));
+const input=Array.from({length:8100},(_,i)=>({
+  name:"test"+i, size:(i*17)%137,
+  webkitRelativePath:"Root/Folder"+(i%81)+"/<script>/test"+i,
+  get arrayBuffer(){throw Error("Read contents")}
+}));
+const snap=ctx.browserSnapshot(input);
+assert.equal(snap.root.files,input.length);
+assert.equal(snap.root.dirs,162);
+assert.equal(snap.root.bytes,input.reduce((s,n)=>s+n.size,0));
+assert(snap.truncated);
+assert.equal(snap.root.children.length,81);
+assert.equal(snap.root.children.at(-1).kind,"other");
+strict.throws(()=>ctx.browserSnapshot([]));
+strict.throws(()=>ctx.browserSnapshot({length:100001}));
+const dense=ctx.cityLayout(snap.root);
+assert(dense.towers.length<=480);
+assert(dense.towers.some(b=>b.node.kind==="other"));
+assert.equal(dense.towers.reduce((s,b)=>s+b.node.bytes,0),snap.root.bytes);
+const largest=Math.max(...dense.towers.map(b=>b.node.bytes));
+for(const [i,t] of dense.towers.entries()){
+  const a=t.rect;
+  assert(a.w>0 && a.d>0 && a.x>=-58 && a.y>=-44 && a.x+a.w<=58 && a.y+a.d<=44);
+  assert(Math.abs(t.h/35-Math.sqrt(t.node.bytes/largest))<1e-8);
+  for(const other of dense.towers.slice(i+1)){
+    const b=other.rect;
+    assert(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.d<=b.y||b.y+b.d<=a.y,"overlapping lots");
+  }
+}
+for(const angle of [0,.9,2,3.8,5.6]){
+  const seen=new Set();
+  ctx.paintOrder(dense.tree,Math.sin(angle),Math.cos(angle),t=>seen.add(t));
+  assert.equal(seen.size,dense.towers.length);
+}
+console.log("PASS: browser metadata input, nested paths, capped skyline, exact totals, building heights, disjoint lots, picking and rotation.");

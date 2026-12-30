@@ -13,7 +13,8 @@ const MARKER: &str = "/*__DISKMAP_DATA__*/null";
 
 fn help() {
     println!(
-        "DiskMap 0.2.0 | Read-only disk space visualizer\n\nUSAGE:\n    diskmap [directory] [--output report.html] [--no-open]\n\nWithout a directory, DiskMap asks for one. You can drag a folder onto the executable.\nThe default report is written to your temporary directory and opened in your browser.\nReports remain local; they may contain private filenames and paths."
+        "DiskCity {} | Read-only disk space visualizer\n\nUSAGE:\n    DiskCity [directory] [--output report.html] [--no-open]\n\nWithout a directory, DiskCity asks for one. You can drag a folder onto the executable.\nThe default report is written to your temporary directory and opened in your browser.\nReports remain local; they may contain private filenames and paths.",
+        env!("CARGO_PKG_VERSION")
     );
 }
 
@@ -40,7 +41,7 @@ fn parse() -> Result<Option<Options>, String> {
             return Ok(None);
         }
         if !literal && (arg == "--version" || arg == "-V") {
-            println!("DiskMap 0.2.0");
+            println!("DiskCity {}", env!("CARGO_PKG_VERSION"));
             return Ok(None);
         }
         if !literal && (arg == "--output" || arg == "-o") {
@@ -68,7 +69,7 @@ fn parse() -> Result<Option<Options>, String> {
         Some(p) => p,
         None => {
             println!(
-                "DISKMAP  /  DISK SPACE VISUALIZER\n\nEnter a folder or drive path (for example D:\\Games).\nNo data is modified. Press Enter to cancel."
+                "DISKCITY  /  DISK SPACE VISUALIZER\n\nEnter a folder or drive path (for example D:\\Games).\nNo data is modified. Press Enter to cancel."
             );
             print!("Folder > ");
             io::stdout().flush().map_err(|e| e.to_string())?;
@@ -207,7 +208,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("DiskMap: {e}");
+            eprintln!("DiskCity: {e}");
             if interactive {
                 eprintln!("Press Enter to close.");
                 let mut line = String::new();

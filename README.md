@@ -6,7 +6,7 @@ DiskMap turns a directory into a portable, interactive space report. A dependenc
 
 ![DiskMap with a synthetic sample library](docs/preview.png)
 
-The screenshot uses generated test files, not personal disk contents.
+The screenshot uses generated test files, not personal disk contents. The compact monochrome design includes a looping GitHub identity watermark, rendered with CSS instead of a heavy video or GIF. Reduced-motion mode disables the animation.
 
 ## Start
 
@@ -44,3 +44,9 @@ The Windows executable is `target/release/diskmap.exe`. Tests use synthetic temp
 ## Design
 
 The filesystem scanner stays in the foreground only until the report is generated. The report is a static local HTML file, written with safe data serialization and client-side rendering. No service is installed. See [design notes](docs/design.md).
+
+Optional real Chromium smoke test using the synthetic demo report:
+
+```sh
+node tests/browser-smoke.cjs path/to/DiskMap-Demo.html
+```

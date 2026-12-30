@@ -13,7 +13,7 @@ const MARKER: &str = "/*__DISKMAP_DATA__*/null";
 
 fn help() {
     println!(
-        "DiskMap 0.1.0 | Read-only disk space visualizer\n\nUSAGE:\n    diskmap [directory] [--output report.html] [--no-open]\n\nWithout a directory, DiskMap asks for one. You can drag a folder onto the executable.\nThe default report is written to your temporary directory and opened in your browser.\nReports remain local; they may contain private filenames and paths."
+        "DiskMap 0.2.0 | Read-only disk space visualizer\n\nUSAGE:\n    diskmap [directory] [--output report.html] [--no-open]\n\nWithout a directory, DiskMap asks for one. You can drag a folder onto the executable.\nThe default report is written to your temporary directory and opened in your browser.\nReports remain local; they may contain private filenames and paths."
     );
 }
 
@@ -40,7 +40,7 @@ fn parse() -> Result<Option<Options>, String> {
             return Ok(None);
         }
         if !literal && (arg == "--version" || arg == "-V") {
-            println!("DiskMap 0.1.0");
+            println!("DiskMap 0.2.0");
             return Ok(None);
         }
         if !literal && (arg == "--output" || arg == "-o") {

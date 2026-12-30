@@ -1,0 +1,87 @@
+name: DiskCity Windows release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --locked --offline
+      - run: node tests/report-ui.cjs
+      - run: cargo +stable build --release --locked --offline --target x86_64-pc-windows-msvc
+      - name: Smoke-test the packaged scanner and assemble downloads
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path dist, sample | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/diskmap.exe dist/DiskCity.exe
+          Set-Content -Path sample/hello.txt -Value 'DiskCity' -Encoding ascii -NoNewline
+          & ./dist/DiskCity.exe sample --output check.html --no-open
+          if ($LASTEXITCODE -ne 0) { throw 'Scanner failed' }
+          $report = Get-Content -Raw check.html
+          if (!$report.Contains('"bytes":8') -or !$report.Contains('hello.txt') -or !$report.Contains('id="city"')) {
+            throw 'Unexpected report'
+          }
+          node tests/city-demo.cjs dist/DiskCity.html
+          if ($LASTEXITCODE -ne 0) { throw 'Demo generation failed' }
+          $pkg = cargo +stable metadata --format-version 1 --no-deps --locked --offline | ConvertFrom-Json
+          $version = $pkg.packages[0].version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable package version' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diskcity-downloads
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diskcity-downloads
+          path: dist
+      - name: Publish the Windows binary, offline viewer and checksums
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          sha256sum DiskCity.exe DiskCity.html > SHA256SUMS.txt
+          files=(DiskCity.exe DiskCity.html SHA256SUMS.txt)
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            gh release upload -- "$RELEASE_TAG" "${files[@]}"
+          else
+            tag="v$VERSION"
+            if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+              echo "Tag $tag already exists. Bump Cargo.toml before creating a new release."
+              exit 1
+            fi
+            gh release create "$tag" --target "$GITHUB_SHA" --title "DiskCity $tag" \
+              --notes "Explore a folder as a 3D city. [Launch in Browser](https://neyzerfromnether.github.io/DiskMap/) or download **DiskCity.exe** for Windows x64. Double-click and enter a folder path, or drag a folder onto the executable. **DiskCity.html** runs offline in a browser. The scanner is portable and unsigned. File names and sizes are processed locally." \
+              "${files[@]}"
+          fi
